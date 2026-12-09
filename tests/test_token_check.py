@@ -100,6 +100,24 @@ class SnapshotTests(unittest.TestCase):
 
 
 class VerdictTests(unittest.TestCase):
+    def test_buys_with_zero_sells_warn(self):
+        summaries = browser_module("""
+            const pool = {
+                captured_at: '2026-12-09T12:00:00Z',
+                pool_created_at: '2026-12-01T12:00:00Z',
+                reserve_usd: 60000,
+            };
+            console.log(JSON.stringify(payload.map(([buys, sells]) =>
+                summarize({ ...pool, buys, sells }))));
+        """, [[1, 0], [500, 0], [500, 1]])
+        for summary in summaries[:2]:
+            self.assertEqual(summary["flags"], [
+                "Buys recorded with zero sells in 24 hours. Selling may be restricted.",
+            ])
+            self.assertEqual(summary["verdict"], "Signs to look into")
+        self.assertEqual(summaries[2]["flags"], [])
+        self.assertEqual(summaries[2]["verdict"], "No warning signs in these checks")
+
     def test_thresholds_edges_flags_and_no_trades(self):
         cases = browser_module("""
             const captured_at = '2026-12-09T12:00:00Z';
