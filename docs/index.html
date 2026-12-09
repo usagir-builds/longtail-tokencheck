@@ -48,9 +48,21 @@
 
       <section class="verdict" aria-labelledby="verdict">
         <h3 id="verdict"></h3>
-        <p>Token Check looks at how much money is in one pool, its reported age, and how many buys and sells it recorded in the past 24 hours.</p>
-        <p>Token Check does not check mint authority, freeze authority, unlocked liquidity, holder concentration, transfer taxes, or honeypot behavior (including whether you can sell). A clean result does not guarantee safety.</p>
+        <p>Token Check looks at how much money is in one pool, its reported age, how many buys and sells it recorded in the past 24 hours, and whether the token's mint and freeze authorities are still active on Solana.</p>
+        <p>Token Check does not check unlocked liquidity, holder concentration, transfer taxes, or honeypot behavior (including whether you can sell). A clean result does not guarantee safety.</p>
         <ul id="flags" hidden></ul>
+        <ul id="positives" hidden></ul>
+      </section>
+
+      <section class="metrics" aria-labelledby="authority-title">
+        <h3 id="authority-title">Token authorities (on-chain)</h3>
+        <dl class="grid" id="authority-rows" hidden>
+          <div><dt>Mint authority</dt><dd id="mint-authority"></dd></div>
+          <div><dt>Freeze authority</dt><dd id="freeze-authority"></dd></div>
+        </dl>
+        <p id="authority-unknown" hidden>Authority status unavailable for this check.</p>
+        <p id="authority-time" hidden></p>
+        <a id="mint-link">View this token mint on Solana Explorer</a>
       </section>
 
       <section class="metrics" aria-labelledby="pool-title">

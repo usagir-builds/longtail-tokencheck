@@ -61,3 +61,6 @@ dd { margin: .25rem 0 0; font-weight: 730; font-variant-numeric: tabular-nums; }
 @media (min-width: 34rem) {
   .input-row { grid-template-columns: minmax(0, 1fr) auto; }
 }
+#positives { border-left: 2px solid #a6b9d2; padding: .45rem .75rem .45rem 1.7rem; color: #e2ebf6; background: #24303c; }
+#authority-unknown, #authority-time { color: var(--muted); font-size: .875rem; }
+#mint-link { display: inline-block; margin-top: .6rem; }

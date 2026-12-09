@@ -5,11 +5,14 @@
     "pool_name": "SOL / USDC",
     "pool_address": "Czfq3xZZDmsdGdUyrNLtRhGc47cXcZtLG4crryfu44zE",
     "pool_created_at": "2026-05-01T00:00:06Z",
-    "reserve_usd": 14906993.8412,
-    "volume_usd": 74392530.358104,
-    "buys": 33395,
-    "sells": 42972,
-    "captured_at": "2026-12-09T16:15:57.288+00:00"
+    "reserve_usd": 14837958.9327,
+    "volume_usd": 73751997.2515692,
+    "buys": 32642,
+    "sells": 42169,
+    "captured_at": "2026-12-09T18:06:03.157+00:00",
+    "mint_authority": null,
+    "freeze_authority": null,
+    "authority_captured_at": "2026-12-09T18:07:05.753+00:00"
   },
   "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v": {
     "name": "USD Coin",
@@ -17,11 +20,14 @@
     "pool_name": "SOL / USDC",
     "pool_address": "Czfq3xZZDmsdGdUyrNLtRhGc47cXcZtLG4crryfu44zE",
     "pool_created_at": "2026-05-01T00:00:06Z",
-    "reserve_usd": 14888796.016,
-    "volume_usd": 74442887.5429028,
-    "buys": 43015,
-    "sells": 33417,
-    "captured_at": "2026-12-09T16:15:59.035+00:00"
+    "reserve_usd": 14829548.6338,
+    "volume_usd": 72609482.9882119,
+    "buys": 41576,
+    "sells": 32293,
+    "captured_at": "2026-12-09T18:07:07.661+00:00",
+    "mint_authority": "BJE5MMbqXjVwjAF7oxwPYXnTXDyspzZyt4vwenNw5ruG",
+    "freeze_authority": "7dGbd2QZcCKcTndnHcTL8q7SMVXAkp688NTQYwrRCrar",
+    "authority_captured_at": "2026-12-09T18:08:19.696+00:00"
   },
   "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263": {
     "name": "Bonk",
@@ -29,11 +35,14 @@
     "pool_name": "Bonk / SOL",
     "pool_address": "5zpyutJu9ee6jFymDGoK7F6S5Kczqtc9FomP3ueKuyA9",
     "pool_created_at": "2026-05-01T00:00:04Z",
-    "reserve_usd": 191319.8249,
-    "volume_usd": 156615.566463504,
-    "buys": 3828,
-    "sells": 4011,
-    "captured_at": "2026-12-09T16:16:00.428+00:00"
+    "reserve_usd": 188637.2157,
+    "volume_usd": 185576.090598261,
+    "buys": 3912,
+    "sells": 4442,
+    "captured_at": "2026-12-09T18:08:21.382+00:00",
+    "mint_authority": null,
+    "freeze_authority": null,
+    "authority_captured_at": "2026-12-09T18:08:27.023+00:00"
   },
   "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN": {
     "name": "Jupiter",
@@ -41,10 +50,13 @@
     "pool_name": "JUP / SOL",
     "pool_address": "C1MgLojNLWBKADvu9BHdtgzz1oZX4dZ5zGdGcgvvW8Wz",
     "pool_created_at": "2026-05-01T00:00:03Z",
-    "reserve_usd": 433821.8365,
-    "volume_usd": 1041800.28618784,
-    "buys": 5097,
-    "sells": 5240,
-    "captured_at": "2026-12-09T16:16:03.377+00:00"
+    "reserve_usd": 428036.3104,
+    "volume_usd": 1113045.18124129,
+    "buys": 5642,
+    "sells": 5304,
+    "captured_at": "2026-12-09T18:08:29.091+00:00",
+    "mint_authority": null,
+    "freeze_authority": null,
+    "authority_captured_at": "2026-12-09T18:08:38.056+00:00"
   }
 }
