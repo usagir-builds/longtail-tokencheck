@@ -32,6 +32,33 @@ def get_json(url):
         return json.load(response)
 
 
+def rpc_json(address):
+    payload = {"jsonrpc": "2.0", "id": 1, "method": "getAccountInfo",
+               "params": [address, {"encoding": "jsonParsed"}]}
+    request = Request("https://solana-rpc.publicnode.com", data=json.dumps(payload).encode(),
+                      headers={"Content-Type": "application/json"})
+    with urlopen(request, timeout=45) as response:
+        return json.load(response)
+
+
+def capture_authorities(address):
+    for attempt in range(2):
+        try:
+            parsed = rpc_json(address)["result"]["value"]["data"]["parsed"]
+            if parsed["type"] != "mint":
+                raise ValueError("Expected a mint account")
+            info = parsed["info"]
+            mint, freeze = info["mintAuthority"], info["freezeAuthority"]
+            for key in (mint, freeze):
+                if key is not None and not (isinstance(key, str) and ADDRESS.fullmatch(key)):
+                    raise ValueError("Invalid authority address")
+            return {"mint_authority": mint, "freeze_authority": freeze,
+                    "authority_captured_at": datetime.now(timezone.utc).isoformat(timespec="milliseconds")}
+        except (OSError, ValueError, KeyError, TypeError):
+            if attempt:
+                raise
+
+
 def amount(value):
     if type(value) not in (str, int, float):
         raise ValueError("Missing USD amount")
@@ -96,6 +123,7 @@ def fetch_card(address):
             top = card
     if top is None:
         raise ValueError("No pool with complete data")
+    top.update(capture_authorities(address))
     return top
 
 
