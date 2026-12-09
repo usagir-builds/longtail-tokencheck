@@ -1,6 +1,6 @@
 # Token Check
 
-Token Check gives someone about to swap a Solana token a quick read on how much money is in its trading pool, how long the pool has been open, and what trading looked like in the past day. Paste the token address or tap an example to see the card and the reasons behind its verdict.
+Token Check gives someone about to swap a Solana token a quick read on how much money is in its trading pool, how long the pool has been open, what trading looked like in the past day, and whether anyone can still mint tokens or freeze token accounts. Paste the token address or tap an example to see the card and the reasons behind its verdict.
 
 ## Quick start
 
@@ -28,7 +28,7 @@ For GitHub Pages, choose **Deploy from a branch** in the repository’s Pages se
 
 *When live data is unavailable, a bundled example is shown with a "Saved data" label and its capture time.*
 
-Demo video (54 seconds, captioned): [watch on Loom](https://www.loom.com/share/3faef1714f2c41d4ab6e563d0ac9a250), [watch it on the live site](https://usagir-builds.github.io/longtail-tokencheck/demo.mp4), or open [docs/demo.mp4](docs/demo.mp4) from a checkout.
+Demo video (61 seconds, captioned): [watch on Loom](https://www.loom.com/share/a147d3141bb748eba4e4c567c61f92b0), [watch it on the live site](https://usagir-builds.github.io/longtail-tokencheck/demo.mp4), or open [docs/demo.mp4](docs/demo.mp4) from a checkout.
 
 - Public repository: https://github.com/usagir-builds/longtail-tokencheck
 - Live demo: https://usagir-builds.github.io/longtail-tokencheck/
@@ -39,7 +39,7 @@ Demo video (54 seconds, captioned): [watch on Loom](https://www.loom.com/share/3
 python3 scripts/fetch_snapshots.py
 ```
 
-The script uses the Python standard library and needs network access. It retrieves the four example tokens and writes [docs/snapshots.json](docs/snapshots.json) after all four captures succeed. A failed capture leaves the existing file in place. Each entry has its own UTC capture timestamp.
+The script uses the Python standard library and needs network access. It reads each example’s pool data and mint account. A failed Solana RPC read fails the capture. It retrieves the four example tokens and writes [docs/snapshots.json](docs/snapshots.json) after all four captures succeed. A failed capture leaves the existing file in place. Each entry has its own UTC capture timestamp.
 
 ## How CoinGecko API is used
 
@@ -55,27 +55,31 @@ Data by CoinGecko API via GeckoTerminal. [CoinGecko API](https://www.coingecko.c
 
 ## How Solana is used
 
-The pasted address identifies a token on Solana. The app queries Solana trading pools and uses their on-chain trading activity and balances as the basis for the card. Each card links to the specific Solana pool so the reader can inspect the source. Checking a token requires no wallet connection or transaction.
+The browser reads the pasted mint account directly through PublicNode's free public Solana RPC endpoint at `https://solana-rpc.publicnode.com` without a key. It checks the mint and freeze authorities and links to the mint on Solana Explorer. Refreshed snapshots store both values and label the RPC read time with `authority_captured_at`. The app queries Solana trading pools and uses their on-chain trading activity and balances as the basis for the card. Each card links to the specific Solana pool so the reader can inspect the source. Checking a token requires no wallet connection or transaction.
 
 ## Verdict rules
 
-The app checks three conditions using the unrounded values. The browser runs these rules from [docs/check.mjs](docs/check.mjs).
+The app checks five conditions, using unrounded pool figures. The browser runs these rules from [docs/check.mjs](docs/check.mjs).
 
 | Check | Warning condition |
 | --- | --- |
 | Money in the pool | USD reserve is below $50,000 |
 | Pool age | The pool opened less than 7 days before the check or saved capture |
 | Selling activity | In the preceding 24 hours, sells account for at least 65% of reported trades, or buys are recorded with zero sells |
+| Mint authority | The mint authority is still active |
+| Freeze authority | The freeze authority is still active |
+
+When both authorities are revoked, the card explains what that means in a positive note. When authority status is unavailable, the card says so and the verdict uses the pool checks alone.
 
 Any warning produces **Signs to look into** and lists each reason. With no warnings and at least one trade, the verdict is **No warning signs in these checks**. With no warnings and zero recorded trades, it reads **Too little activity to judge trading**. The balance line treats a 45–55% sell share as roughly even and uses “many more” when either side reaches 65%. The bar shows each side’s share of the reported trades.
 
 These checks cover one pool. Token Check provides information, not financial advice, and cannot establish whether a token is safe.
 
-Token Check does not check mint authority, freeze authority, unlocked liquidity, holder concentration, transfer taxes, or honeypot behavior (including whether you can sell). A clean result does not guarantee safety.
+Token Check does not check Token-2022 permanent delegate status, unlocked liquidity, holder concentration, transfer taxes, or honeypot behavior (including whether you can sell). A clean result does not guarantee safety.
 
 ## Built during the hackathon
 
-Token Check was built for the Long Tail Consumer Apps track as a standalone pre-swap token lookup.
+Token Check was built for the Long Tail Consumer Apps track as a standalone pre-swap token lookup. The December upgrade adds a direct mint-account read alongside the pool checks.
 
 ## Verification
 
