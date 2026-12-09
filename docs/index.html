@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="See how much money is available to trade a Solana token, how old its trading pool is, and how it traded in the past day.">
+  <title>Token Check</title>
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="app.mjs"></script>
+</head>
+<body>
+  <main>
+    <header class="intro">
+      <div class="mark" aria-hidden="true"><i></i><i></i><i></i></div>
+      <h1>Token Check</h1>
+      <p>See how a Solana token is trading before you swap.</p>
+    </header>
+
+    <section class="lookup" aria-label="Token lookup">
+      <form id="lookup" novalidate>
+        <label for="address">Solana token address</label>
+        <p id="address-hint">Copy the token’s address from your trading app and paste it here.</p>
+        <div class="input-row">
+          <input id="address" name="address" type="text" placeholder="Paste a token address" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="address-hint">
+          <button type="submit">Check token <span aria-hidden="true">↗</span></button>
+        </div>
+      </form>
+      <div class="examples" id="examples" aria-label="Example tokens">
+        <span>Try an example</span>
+      </div>
+    </section>
+
+    <p id="status" role="status"></p>
+    <noscript><p>Enable JavaScript to check a token.</p></noscript>
+
+    <article id="result" aria-labelledby="token-name" hidden>
+      <header class="result-header">
+        <div>
+          <p id="token-symbol" class="symbol"></p>
+          <h2 id="token-name" tabindex="-1"></h2>
+        </div>
+        <div class="source">
+          <strong id="source-label"></strong>
+          <time id="capture"></time>
+        </div>
+      </header>
+      <p id="saved-note" hidden>Live data is unavailable. The trading figures reflect when this example was saved.</p>
+
+      <section class="verdict" aria-labelledby="verdict">
+        <h3 id="verdict"></h3>
+        <ul id="flags" hidden></ul>
+      </section>
+
+      <section class="metrics" aria-labelledby="pool-title">
+        <h3 id="pool-title"></h3>
+        <a id="pool-link"></a>
+        <p id="pool-help">A trading pool holds two tokens so people can exchange one for the other.</p>
+        <dl class="grid">
+          <div><dt>Money in the pool (USD)</dt><dd id="reserve"></dd></div>
+          <div><dt>Pool opened</dt><dd id="age"></dd></div>
+        </dl>
+      </section>
+
+      <section class="metrics" aria-labelledby="trading-title">
+        <h3 id="trading-title">Trading in the past 24 hours</h3>
+        <p class="balance" id="balance"></p>
+        <dl class="grid trades">
+          <div><dt>Total traded (USD)</dt><dd id="volume"></dd></div>
+          <div><dt>Buys</dt><dd id="buys"></dd></div>
+          <div><dt>Sells</dt><dd id="sells"></dd></div>
+        </dl>
+        <div id="trade-bar" class="trade-bar" aria-hidden="true" hidden><span id="buy-bar"></span></div>
+        <p id="trade-note">These counts show trades reported for this pool. One person can trade more than once.</p>
+      </section>
+
+      <footer class="result-footer">
+        <p>This is information, not financial advice. These checks cover one pool and cannot tell you whether a token is safe.</p>
+        <p>Data by <a href="https://www.coingecko.com/en/api/">CoinGecko API</a> · <a href="https://www.geckoterminal.com/">GeckoTerminal</a></p>
+      </footer>
+    </article>
+
+    <footer class="page-footer">
+      <span>Token Check</span>
+      <span>Data by <a href="https://www.coingecko.com/en/api/">CoinGecko API</a> · <a href="https://www.geckoterminal.com/">GeckoTerminal</a></span>
+    </footer>
+  </main>
+</body>
+</html>

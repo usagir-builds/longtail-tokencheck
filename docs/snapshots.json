@@ -1,0 +1,50 @@
+{
+  "So11111111111111111111111111111111111111112": {
+    "name": "Wrapped SOL",
+    "symbol": "SOL",
+    "pool_name": "SOL / USDC",
+    "pool_address": "Czfq3xZZDmsdGdUyrNLtRhGc47cXcZtLG4crryfu44zE",
+    "pool_created_at": "2026-05-01T00:00:06Z",
+    "reserve_usd": 14906993.8412,
+    "volume_usd": 74392530.358104,
+    "buys": 33395,
+    "sells": 42972,
+    "captured_at": "2026-12-09T16:15:57.288+00:00"
+  },
+  "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v": {
+    "name": "USD Coin",
+    "symbol": "USDC",
+    "pool_name": "SOL / USDC",
+    "pool_address": "Czfq3xZZDmsdGdUyrNLtRhGc47cXcZtLG4crryfu44zE",
+    "pool_created_at": "2026-05-01T00:00:06Z",
+    "reserve_usd": 14888796.016,
+    "volume_usd": 74442887.5429028,
+    "buys": 43015,
+    "sells": 33417,
+    "captured_at": "2026-12-09T16:15:59.035+00:00"
+  },
+  "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263": {
+    "name": "Bonk",
+    "symbol": "Bonk",
+    "pool_name": "Bonk / SOL",
+    "pool_address": "5zpyutJu9ee6jFymDGoK7F6S5Kczqtc9FomP3ueKuyA9",
+    "pool_created_at": "2026-05-01T00:00:04Z",
+    "reserve_usd": 191319.8249,
+    "volume_usd": 156615.566463504,
+    "buys": 3828,
+    "sells": 4011,
+    "captured_at": "2026-12-09T16:16:00.428+00:00"
+  },
+  "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN": {
+    "name": "Jupiter",
+    "symbol": "JUP",
+    "pool_name": "JUP / SOL",
+    "pool_address": "C1MgLojNLWBKADvu9BHdtgzz1oZX4dZ5zGdGcgvvW8Wz",
+    "pool_created_at": "2026-05-01T00:00:03Z",
+    "reserve_usd": 433821.8365,
+    "volume_usd": 1041800.28618784,
+    "buys": 5097,
+    "sells": 5240,
+    "captured_at": "2026-12-09T16:16:03.377+00:00"
+  }
+}
