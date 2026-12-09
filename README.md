@@ -28,7 +28,7 @@ For GitHub Pages, choose **Deploy from a branch** in the repository’s Pages se
 
 *When live data is unavailable, a bundled example is shown with a "Saved data" label and its capture time.*
 
-Demo video (62 seconds, captioned): [watch it on the live site](https://usagir-builds.github.io/longtail-tokencheck/demo.mp4), or open [docs/demo.mp4](docs/demo.mp4) from a checkout.
+Demo video (54 seconds, captioned): [watch on Loom](https://www.loom.com/share/3faef1714f2c41d4ab6e563d0ac9a250), [watch it on the live site](https://usagir-builds.github.io/longtail-tokencheck/demo.mp4), or open [docs/demo.mp4](docs/demo.mp4) from a checkout.
 
 - Public repository: https://github.com/usagir-builds/longtail-tokencheck
 - Live demo: https://usagir-builds.github.io/longtail-tokencheck/
@@ -45,7 +45,9 @@ The script uses the Python standard library and needs network access. It retriev
 
 The browser calls the public GeckoTerminal API at `https://api.geckoterminal.com/api/v2`. The token response at `/networks/solana/tokens/{address}` supplies the name and symbol. The app requests the first page of pools with `/networks/solana/tokens/{address}/pools?page=1&sort=h24_volume_usd_desc`, sorted by 24-hour USD volume. It chooses the pool with the highest 24-hour USD volume on that page among pools with complete, valid card data. The card shows that pool’s USD reserve, opening age, 24-hour USD volume, and 24-hour buy and sell counts.
 
-If the live lookup fails to produce a valid card, a bundled token shows its saved example pool, absolute opening date, and UTC capture time. The trading figures and verdict reflect the capture time. A token without a matching saved card shows an unavailable message.
+If the live lookup fails to produce a valid card, a bundled token shows its saved example pool, reported pool creation date, and UTC capture time. The trading figures and verdict reflect the capture time. A token without a matching saved card shows an unavailable message.
+
+The reported pool creation date is the creation time reported by the GeckoTerminal indexer and can reflect an index backfill for older pools.
 
 The `scripts/fetch_snapshots.py` script generates `docs/snapshots.json` from the live GeckoTerminal API using the same pool selection rule as live lookups. Each entry has its own UTC capture timestamp. GeckoTerminal reports buys and sells from the queried token’s side of the pool. For the same SOL / USDC pool, buys from SOL’s side are sells from USDC’s side, and vice versa.
 
@@ -63,11 +65,13 @@ The app checks three conditions using the unrounded values. The browser runs the
 | --- | --- |
 | Money in the pool | USD reserve is below $50,000 |
 | Pool age | The pool opened less than 7 days before the check or saved capture |
-| Selling activity | Sells account for at least 65% of the reported buys plus sells in the preceding 24 hours |
+| Selling activity | In the preceding 24 hours, sells account for at least 65% of reported trades, or buys are recorded with zero sells |
 
 Any warning produces **Signs to look into** and lists each reason. With no warnings and at least one trade, the verdict is **No warning signs in these checks**. With no warnings and zero recorded trades, it reads **Too little activity to judge trading**. The balance line treats a 45–55% sell share as roughly even and uses “many more” when either side reaches 65%. The bar shows each side’s share of the reported trades.
 
 These checks cover one pool. Token Check provides information, not financial advice, and cannot establish whether a token is safe.
+
+Token Check does not check mint authority, freeze authority, unlocked liquidity, holder concentration, transfer taxes, or honeypot behavior (including whether you can sell). A clean result does not guarantee safety.
 
 ## Built during the hackathon
 
