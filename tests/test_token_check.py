@@ -12,13 +12,14 @@ SNAPSHOTS = json.loads((ROOT / "docs" / "snapshots.json").read_text(encoding="ut
 CARD_FIELDS = {
     "name", "symbol", "pool_name", "pool_address", "pool_created_at",
     "reserve_usd", "volume_usd", "buys", "sells", "captured_at",
+    "mint_authority", "freeze_authority", "authority_captured_at",
 }
 
 
 def browser_module(code, payload):
     script = """
         import { readFileSync } from 'node:fs';
-        import { fromLive, summarize, thresholds, validateCard } from './docs/check.mjs';
+        import { authoritiesFromParsed, parseMintAccount, withAuthorities, fromLive, summarize, thresholds, validateCard } from './docs/check.mjs';
         const payload = JSON.parse(readFileSync(0, 'utf8'));
     """ + code
     result = subprocess.run(
@@ -35,6 +36,11 @@ class SnapshotTests(unittest.TestCase):
             with self.subTest(symbol=symbol):
                 card = SNAPSHOTS[address]
                 self.assertEqual(set(card), CARD_FIELDS)
+                for key in ("mint_authority", "freeze_authority"):
+                    if card[key] is not None:
+                        self.assertRegex(card[key], r"^[1-9A-HJ-NP-Za-km-z]{32,44}$")
+                self.assertLessEqual(fetch_snapshots.parse_time(card["captured_at"]),
+                                     fetch_snapshots.parse_time(card["authority_captured_at"]))
                 self.assertEqual(card["symbol"].casefold(), symbol.casefold())
                 for field in ("name", "pool_name"):
                     self.assertTrue(card[field].strip())
@@ -82,7 +88,9 @@ class SnapshotTests(unittest.TestCase):
             {"attributes": top},
         ]
         address = next(iter(SNAPSHOTS))
-        with patch.object(fetch_snapshots, "get_json", side_effect=[
+        info = {"mintAuthority": address, "freezeAuthority": None}
+        rpc = {"result": {"value": {"data": {"parsed": {"type": "mint", "info": info}}}}}
+        with patch.object(fetch_snapshots, "rpc_json", return_value=rpc) as rpc_read, patch.object(fetch_snapshots, "get_json", side_effect=[
             {"data": {"attributes": token}}, {"data": pools}
         ]) as get_json:
             regenerated = fetch_snapshots.fetch_card(address)
@@ -90,9 +98,14 @@ class SnapshotTests(unittest.TestCase):
             get_json.call_args.args[0],
             f"{fetch_snapshots.BASE}/{address}/pools?page=1&sort=h24_volume_usd_desc",
         )
+        rpc_read.assert_called_once_with(address)
+        self.assertEqual(regenerated["mint_authority"], address)
+        self.assertIsNone(regenerated["freeze_authority"])
         live = browser_module("""
-            console.log(JSON.stringify(fromLive(payload.token, payload.pools, payload.captured_at)));
-        """, {"token": token, "pools": pools, "captured_at": regenerated["captured_at"]})
+            const card = fromLive(payload.token, payload.pools, payload.captured_at);
+            console.log(JSON.stringify(withAuthorities(card, authoritiesFromParsed(payload.info), payload.time)));
+        """, {"token": token, "pools": pools, "captured_at": regenerated["captured_at"],
+              "time": regenerated["authority_captured_at"], "info": info})
         self.assertEqual(regenerated, live)
         self.assertEqual(regenerated["pool_name"], top["name"])
         self.assertEqual(regenerated["volume_usd"], 100)
@@ -145,3 +158,47 @@ class VerdictTests(unittest.TestCase):
         self.assertEqual(balanced["balance"], "About as many buys as sells")
         self.assertEqual(len(multiple["flags"]), 3)
         self.assertEqual(multiple["verdict"], "Signs to look into")
+
+    def test_authority_verdicts(self):
+        cases = browser_module("""
+            const card = {captured_at: '2026-12-09T12:00:00Z', pool_created_at: '2026-12-01T00:00:00Z',
+                reserve_usd: 60000, buys: 1, sells: 1};
+            console.log(JSON.stringify([[payload,null],[null,payload],[null,null],null].map(pair =>
+                summarize(withAuthorities(card, pair && {mintAuthority: pair[0], freezeAuthority: pair[1]},
+                    card.captured_at)))));
+        """, next(iter(SNAPSHOTS)))
+        mint, freeze, revoked, unknown = cases
+        self.assertEqual(mint["flags"], ["Mint authority is still active. More of this token can be created."])
+        self.assertEqual(freeze["flags"], ["Freeze authority is still active. Token accounts can be frozen."])
+        for case in (mint, freeze):
+            self.assertEqual(case["verdict"], "Signs to look into")
+        for case in (revoked, unknown):
+            self.assertEqual(case["flags"], [])
+            self.assertEqual(case["verdict"], "No warning signs in these checks")
+        self.assertEqual(revoked["positives"], ["Mint and freeze authorities are both revoked. "
+                         "No more of this token can be created, and accounts cannot be frozen."])
+        self.assertEqual(unknown["positives"], [])
+
+    def test_account_formats(self):
+        self.assertTrue(browser_module("""
+            const {default: assert} = await import('node:assert/strict');
+            for (const [mint,freeze,size] of [[1,0,82],[0,0,82],[1,1,82],[0,1,200]]) {
+                const bytes = Buffer.alloc(size);
+                bytes.writeUInt32LE(mint,0);
+                bytes.writeUInt32LE(freeze,46);
+                bytes[81] = 1;
+                bytes[44] = 9;
+                bytes[45] = 1;
+                bytes.writeBigUInt64LE(2n**64n-1n,36);
+                const expected = {mintAuthority: mint ? '1'.repeat(32) : null,
+                    freezeAuthority: freeze ? '1'.repeat(31)+'2' : null};
+                assert.deepEqual(authoritiesFromParsed(expected), expected);
+                assert.deepEqual(parseMintAccount(bytes.toString('base64')),
+                    {...expected, decimals:9, supply:'18446744073709551615'});
+                bytes[45] = 0;
+                assert.throws(() => parseMintAccount(bytes.toString('base64')));
+            }
+            for (const bad of [null, {}, {mintAuthority:null}, {mintAuthority:[],freezeAuthority:null},
+                {mintAuthority:null,freezeAuthority:'invalid'}]) assert.throws(() => authoritiesFromParsed(bad));
+            console.log(true);
+        """, None))
