@@ -14,6 +14,9 @@ export function summarize(card) {
   if (card.reserve_usd < thresholds.reserveUsd) flags.push("Little money available for trades");
   if (age < thresholds.ageDays * day) flags.push("The pool opened recently");
   if (sellShare !== null && sellShare >= thresholds.sellShare) flags.push("Many more sells than buys");
+  if (card.buys > 0 && card.sells === 0) {
+    flags.push("Buys recorded with zero sells in 24 hours. Selling may be restricted.");
+  }
 
   let balance = "About as many buys as sells";
   if (sellShare === null) balance = "No trades recorded";

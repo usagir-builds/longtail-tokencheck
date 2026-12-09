@@ -44,10 +44,12 @@
           <time id="capture"></time>
         </div>
       </header>
-      <p id="saved-note" hidden>Live data is unavailable. The trading figures reflect when this example was saved.</p>
+      <p id="saved-note" hidden>Live data is unavailable. The verdict and pool figures reflect when this example was saved.</p>
 
       <section class="verdict" aria-labelledby="verdict">
         <h3 id="verdict"></h3>
+        <p>Token Check looks at how much money is in one pool, its reported age, and how many buys and sells it recorded in the past 24 hours.</p>
+        <p>Token Check does not check mint authority, freeze authority, unlocked liquidity, holder concentration, transfer taxes, or honeypot behavior (including whether you can sell). A clean result does not guarantee safety.</p>
         <ul id="flags" hidden></ul>
       </section>
 
@@ -57,7 +59,7 @@
         <p id="pool-help">A trading pool holds two tokens so people can exchange one for the other.</p>
         <dl class="grid">
           <div><dt>Money in the pool (USD)</dt><dd id="reserve"></dd></div>
-          <div><dt>Pool opened</dt><dd id="age"></dd></div>
+          <div><dt>Reported pool creation</dt><dd id="age"></dd></div>
         </dl>
       </section>
 

@@ -41,7 +41,9 @@ h2 { margin: 0; font-size: 1.85rem; letter-spacing: -.04em; }
 .source { background: #0d191e; border-radius: .6rem; padding: .5rem .7rem; font-size: .8rem; }
 .source time { display: block; color: var(--muted); margin-top: .2rem; }
 #saved-note { margin-top: .75rem; }
-.verdict { background: #263a36; padding: .8rem 1rem; border-radius: .75rem; margin-top: 1.25rem; }
+.verdict { background: #29343e; padding: .8rem 1rem; border-radius: .75rem; margin-top: 1.25rem; }
+.verdict:has(> #flags:not([hidden])) { background: #45351f; }
+.verdict p + p { margin-top: .35rem; }
 .verdict ul { margin: .45rem 0 0; padding-left: 1.25rem; line-height: 1.55; }
 h3 { font-size: 1.02rem; margin: 0 0 .25rem; }
 .metrics, .result-footer { margin-top: 1.2rem; padding-top: 1rem; border-top: 1px solid var(--line); }
