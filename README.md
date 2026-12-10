@@ -28,7 +28,7 @@ For GitHub Pages, choose **Deploy from a branch** in the repository’s Pages se
 
 *When live data is unavailable, a bundled example is shown with a "Saved data" label and its capture time.*
 
-Demo video (61 seconds, captioned): [watch on Loom](https://www.loom.com/share/a147d3141bb748eba4e4c567c61f92b0), [watch it on the live site](https://usagir-builds.github.io/longtail-tokencheck/demo.mp4), or open [docs/demo.mp4](docs/demo.mp4) from a checkout.
+Demo video (64 seconds, captioned): [watch on Loom](https://www.loom.com/share/437947a1f66a410bbad60c0e251d7e15), [watch it on the live site](https://usagir-builds.github.io/longtail-tokencheck/demo.mp4), or open [docs/demo.mp4](docs/demo.mp4) from a checkout.
 
 - Public repository: https://github.com/usagir-builds/longtail-tokencheck
 - Live demo: https://usagir-builds.github.io/longtail-tokencheck/
@@ -45,11 +45,13 @@ The script uses the Python standard library and needs network access. It reads e
 
 The browser calls the public GeckoTerminal API at `https://api.geckoterminal.com/api/v2`. The token response at `/networks/solana/tokens/{address}` supplies the name and symbol. The app requests the first page of pools with `/networks/solana/tokens/{address}/pools?page=1&sort=h24_volume_usd_desc`, sorted by 24-hour USD volume. It chooses the pool with the highest 24-hour USD volume on that page among pools with complete, valid card data. The card shows that pool’s USD reserve, opening age, 24-hour USD volume, and 24-hour buy and sell counts.
 
-If the live lookup fails to produce a valid card, a bundled token shows its saved example pool, reported pool creation date, and UTC capture time. The trading figures and verdict reflect the capture time. A token without a matching saved card shows an unavailable message.
+The live card compares that busiest pool with the deepest pool (highest USD reserve) on the same page. Tied volumes are ranked by trade count, then reserve. Tied reserves are ranked by volume. Each pool links to GeckoTerminal and shows its exchange and reported 24-hour buyers and sellers. These are distinct trader counts for each side. The displayed combined total adds both sides, so a trader who bought and sold counts twice — it is not a count of unique people. If one pool leads both measures, the comparison says so instead of repeating its figures.
+
+If the live lookup fails to produce a valid card, a bundled token shows only its single saved example pool, reported pool creation date, and UTC capture time. The trading figures and verdict reflect the capture time. A token without a matching saved card shows an unavailable message.
 
 The reported pool creation date is the creation time reported by the GeckoTerminal indexer and can reflect an index backfill for older pools.
 
-The `scripts/fetch_snapshots.py` script generates `docs/snapshots.json` from the live GeckoTerminal API using the same pool selection rule as live lookups. Each entry has its own UTC capture timestamp. GeckoTerminal reports buys and sells from the queried token’s side of the pool. For the same SOL / USDC pool, buys from SOL’s side are sells from USDC’s side, and vice versa.
+The `scripts/fetch_snapshots.py` script generates `docs/snapshots.json` from the live GeckoTerminal API by selecting a complete pool with the highest 24-hour volume. Each entry has its own UTC capture timestamp. GeckoTerminal reports buys and sells from the queried token’s side of the pool. For the same SOL / USDC pool, buys from SOL’s side are sells from USDC’s side, and vice versa.
 
 Data by CoinGecko API via GeckoTerminal. [CoinGecko API](https://www.coingecko.com/en/api/) · [GeckoTerminal API](https://api.geckoterminal.com/docs/index.html) · [Attribution guide](https://brand.coingecko.com/resources/attribution-guide)
 
@@ -59,11 +61,12 @@ The browser reads the pasted mint account directly through PublicNode's free pub
 
 ## Verdict rules
 
-The app checks five conditions, using unrounded pool figures. The browser runs these rules from [docs/check.mjs](docs/check.mjs).
+The app checks the following conditions, using unrounded pool figures. The browser runs these rules from [docs/check.mjs](docs/check.mjs).
 
 | Check | Warning condition |
 | --- | --- |
 | Money in the pool | USD reserve is below $50,000 |
+| Live pool comparison | The busiest pool holds less than half the reserve of the deepest pool found. Prices can move sharply, slippage can be high, and heavy trading in a thin pool can indicate wash trading |
 | Pool age | The pool opened less than 7 days before the check or saved capture |
 | Selling activity | In the preceding 24 hours, sells account for at least 65% of reported trades, or buys are recorded with zero sells |
 | Mint authority | The mint authority is still active |
@@ -73,13 +76,13 @@ When both authorities are revoked, the card explains what that means in a positi
 
 Any warning produces **Signs to look into** and lists each reason. With no warnings and at least one trade, the verdict is **No warning signs in these checks**. With no warnings and zero recorded trades, it reads **Too little activity to judge trading**. The balance line treats a 45–55% sell share as roughly even and uses “many more” when either side reaches 65%. The bar shows each side’s share of the reported trades.
 
-These checks cover one pool. Token Check provides information, not financial advice, and cannot establish whether a token is safe.
+The verdict uses the busiest pool’s figures for reserve, age, and trading activity. Live verdicts also include the comparison warning when it applies. Token Check provides information, not financial advice, and cannot establish whether a token is safe.
 
 Token Check does not check Token-2022 permanent delegate status, unlocked liquidity, holder concentration, transfer taxes, or honeypot behavior (including whether you can sell). A clean result does not guarantee safety.
 
 ## Built during the hackathon
 
-Token Check was built for the Long Tail Consumer Apps track as a standalone pre-swap token lookup. The December upgrade adds a direct mint-account read alongside the pool checks.
+Token Check was built for the Long Tail Consumer Apps track as a standalone pre-swap token lookup. The December upgrade adds a direct mint-account read alongside the pool checks. Upgrade 2 adds the live busiest-vs-deepest pool comparison and its warning.
 
 ## Verification
 
