@@ -64,6 +64,8 @@ export function summarize(card) {
     flags.push("Buys recorded with zero sells in 24 hours. Selling may be restricted.");
   }
 
+  if (card.pool_comparison?.warning) flags.push("The busiest pool is much thinner than the deepest pool. See the pool comparison below.");
+
   const positives = [];
   if (Object.hasOwn(card, "mint_authority") && Object.hasOwn(card, "freeze_authority")) {
     if (card.mint_authority !== null) flags.push("Mint authority is still active. More of this token can be created.");
@@ -108,47 +110,97 @@ export function validateCard(card) {
   if (["mint_authority", "freeze_authority", "authority_captured_at"].some(key => Object.hasOwn(card, key))
       && !(validAuthority(card.mint_authority) && validAuthority(card.freeze_authority)
         && validTimestamp(card.authority_captured_at))) throw new Error("Incomplete authority data");
-  const textFields = ["name", "symbol", "pool_name", "pool_address"];
-  const amounts = [card.reserve_usd, card.volume_usd];
-  const counts = [card.buys, card.sells, card.buys + card.sells];
-  const created = typeof card.pool_created_at === "string" ? Date.parse(card.pool_created_at) : NaN;
-  const captured = Date.parse(card.captured_at);
-  if (!textFields.every(field => typeof card[field] === "string" && card[field].trim())
-      || !addressPattern.test(card.pool_address)
-      || !amounts.every(value => typeof value === "number" && Number.isFinite(value) && value >= 0)
-      || !counts.every(value => Number.isSafeInteger(value) && value >= 0)
-      || !Number.isFinite(created) || !Number.isFinite(captured) || created > captured) {
-    throw new Error("Incomplete pool data");
+  if (!nonempty(card.name) || !nonempty(card.symbol)) throw new Error("Incomplete token data");
+  validatePool(card, card.captured_at);
+  if (Object.hasOwn(card, "pool_comparison")) {
+    const { busiest, deepest, same, warning } = card.pool_comparison;
+    for (const pool of [busiest, deepest]) {
+      validatePool(pool, card.captured_at);
+      if (!validTimestamp(pool.pool_created_at)
+          || !(pool.dex === null || nonempty(pool.dex))
+          || ![pool.buyers, pool.sellers].every(n => n === null || validCount(n))
+          || pool.unique_traders !== traderTotal(pool.buyers, pool.sellers)) {
+        throw new Error("Invalid pool summary");
+      }
+    }
+    if (same !== (busiest.pool_address === deepest.pool_address)
+        || !(warning === null || typeof warning === "string")) throw new Error("Invalid pool comparison");
   }
   return card;
 }
 
+const nonempty = value => typeof value === "string" && value.trim().length > 0;
+const validCount = value => Number.isSafeInteger(value) && value >= 0;
+const traderTotal = (buyers, sellers) => buyers === null || sellers === null ? null : buyers + sellers;
+
+function validatePool(card, capturedAt) {
+  const textFields = ["pool_name", "pool_address"];
+  const amounts = [card.reserve_usd, card.volume_usd];
+  const counts = [card.buys, card.sells, card.buys + card.sells];
+  const created = typeof card.pool_created_at === "string" ? Date.parse(card.pool_created_at) : NaN;
+  const captured = Date.parse(capturedAt);
+  if (!textFields.every(field => nonempty(card[field]))
+      || !addressPattern.test(card.pool_address)
+      || !amounts.every(value => typeof value === "number" && Number.isFinite(value) && value >= 0)
+      || !counts.every(validCount)
+      || !Number.isFinite(created) || !Number.isFinite(captured) || created > captured) {
+    throw new Error("Incomplete pool data");
+  }
+}
+
+function poolFromItem(item, capturedAt) {
+  const pool = item?.attributes;
+  if (!validTimestamp(pool?.pool_created_at)) throw new Error("Invalid pool creation time");
+  const trades = pool.transactions?.h24;
+  const buyers = validCount(trades?.buyers) ? trades.buyers : null;
+  const sellers = validCount(trades?.sellers) ? trades.sellers : null;
+  const dex = item.relationships?.dex?.data?.id;
+  const summary = {
+    pool_name: pool.name, pool_address: pool.address, pool_created_at: pool.pool_created_at,
+    reserve_usd: amount(pool.reserve_in_usd), volume_usd: amount(pool.volume_usd?.h24),
+    buys: trades?.buys, sells: trades?.sells, dex: nonempty(dex) ? dex : null,
+    buyers, sellers, unique_traders: traderTotal(buyers, sellers),
+  };
+  validatePool(summary, capturedAt);
+  return summary;
+}
+
+export function comparePools(pools) {
+  if (!pools.length) throw new Error("No pool with complete data");
+  let busiest = pools[0];
+  let deepest = pools[0];
+  for (const pool of pools) {
+    const activity = pool.volume_usd - busiest.volume_usd
+      || (pool.buys + pool.sells) - (busiest.buys + busiest.sells)
+      || pool.reserve_usd - busiest.reserve_usd;
+    if (activity > 0) busiest = pool;
+    if (pool.reserve_usd > deepest.reserve_usd
+        || (pool.reserve_usd === deepest.reserve_usd && pool.volume_usd > deepest.volume_usd)) deepest = pool;
+  }
+  const same = busiest.pool_address === deepest.pool_address;
+  const warning = !same && busiest.reserve_usd * 2 < deepest.reserve_usd
+    ? "The busiest pool holds much less money than the deepest pool. Prices there can move sharply, and a swap can cost more than expected. Heavy trading in a thin pool can also be a sign of wash trading."
+    : null;
+  return { busiest, deepest, same, warning };
+}
+
 export function fromLive(token, pools, captured_at) {
   if (!validTimestamp(captured_at)) throw new Error("Invalid capture time");
-  let top;
+  const summaries = [];
   for (const item of pools) {
-    const pool = item?.attributes;
-    if (!validTimestamp(pool?.pool_created_at)) continue;
-    const trades = pool.transactions?.h24;
-    let card;
     try {
-      card = validateCard({
-        name: token.name,
-        symbol: token.symbol,
-        pool_name: pool?.name,
-        pool_address: pool?.address,
-        pool_created_at: pool?.pool_created_at,
-        reserve_usd: amount(pool?.reserve_in_usd),
-        volume_usd: amount(pool?.volume_usd?.h24),
-        buys: trades?.buys,
-        sells: trades?.sells,
-        captured_at,
-      });
+      summaries.push(poolFromItem(item, captured_at));
     } catch {
       continue;
     }
-    if (!top || card.volume_usd > top.volume_usd) top = card;
   }
-  if (!top) throw new Error("No pool with complete data");
-  return top;
+  const pool_comparison = comparePools(summaries);
+  const { dex, buyers, sellers, unique_traders, ...primary } = pool_comparison.busiest;
+  return validateCard({ name: token.name, symbol: token.symbol, ...primary, captured_at, pool_comparison });
+}
+
+export function lookupErrorMessage(kind) {
+  if (kind === 429) return "Live data is rate-limited right now. Try again in a minute.";
+  if (kind === 404 || kind === "no-pool") return "No Solana trading pool with complete data was found on GeckoTerminal for this address.";
+  return "We could not check this token right now. Check the address or try again in a moment.";
 }

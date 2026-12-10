@@ -64,3 +64,16 @@ dd { margin: .25rem 0 0; font-weight: 730; font-variant-numeric: tabular-nums; }
 #positives { border-left: 2px solid #a6b9d2; padding: .45rem .75rem .45rem 1.7rem; color: #e2ebf6; background: #24303c; }
 #authority-unknown, #authority-time { color: var(--muted); font-size: .875rem; }
 #mint-link { display: inline-block; margin-top: .6rem; }
+
+#comparison-pools {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: .65rem;
+  margin-top: .8rem;
+}
+#comparison-pools section { padding: .85rem; background: #0d191e; border-radius: .6rem; }
+#comparison-pools h4 { margin: 0 0 .4rem; }
+#comparison-pools dl { margin-bottom: 0; }
+#comparison-pools dd + dt { margin-top: .55rem; }
+.comparison-note { margin-top: .7rem; color: var(--muted); font-size: .875rem; }
+#comparison-warning { margin-top: .8rem; padding: .75rem; border-left: 3px solid #f5ba91; background: #45351f; }

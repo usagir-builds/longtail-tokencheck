@@ -48,8 +48,8 @@
 
       <section class="verdict" aria-labelledby="verdict">
         <h3 id="verdict"></h3>
-        <p>Token Check looks at how much money is in one pool, its reported age, how many buys and sells it recorded in the past 24 hours, and whether the token's mint and freeze authorities are still active on Solana.</p>
-        <p>Token Check does not check unlocked liquidity, holder concentration, transfer taxes, or honeypot behavior (including whether you can sell). A clean result does not guarantee safety.</p>
+        <p>Token Check looks at how much money is in the busiest pool, its reported age, how many buys and sells it recorded in the past 24 hours, and whether the token's mint and freeze authorities are still active on Solana.</p>
+        <p>Token Check does not check Token-2022 permanent delegate status, unlocked liquidity, holder concentration, transfer taxes, or honeypot behavior (including whether you can sell). A clean result does not guarantee safety.</p>
         <ul id="flags" hidden></ul>
         <ul id="positives" hidden></ul>
       </section>
@@ -87,8 +87,16 @@
         <p id="trade-note">These counts show trades reported for this pool. One person can trade more than once.</p>
       </section>
 
+      <section class="metrics" id="comparison" aria-labelledby="comparison-title" hidden>
+        <h3 id="comparison-title">Busiest pool vs deepest pool</h3>
+        <p>Of the pools checked, which traded the most in 24 hours, and which holds the most money?</p>
+        <p id="comparison-warning" hidden></p>
+        <div id="comparison-pools"></div>
+        <p id="comparison-note" class="comparison-note" hidden>Buyers and sellers count distinct traders on each side over 24 hours. Their sum counts someone who both bought and sold twice.</p>
+      </section>
+
       <footer class="result-footer">
-        <p>This is information, not financial advice. These checks cover one pool and cannot tell you whether a token is safe.</p>
+        <p>This is information, not financial advice. These checks cannot tell you whether a token is safe.</p>
         <p>Data by <a href="https://www.coingecko.com/en/api/">CoinGecko API</a> · <a href="https://www.geckoterminal.com/">GeckoTerminal</a></p>
       </footer>
     </article>

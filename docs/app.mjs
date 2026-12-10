@@ -1,4 +1,4 @@
-import { authoritiesFromParsed, parseMintAccount, withAuthorities, fromLive, summarize, validateCard } from "./check.mjs";
+import { authoritiesFromParsed, parseMintAccount, withAuthorities, fromLive, lookupErrorMessage, summarize, validateCard } from "./check.mjs";
 
 const endpoint = "https://api.geckoterminal.com/api/v2/networks/solana/tokens";
 const addressPattern = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
@@ -19,7 +19,7 @@ let active;
 
 async function getJson(url, signal) {
   const response = await fetch(url, { signal, credentials: "omit", cache: "no-store" });
-  if (!response.ok) throw new Error("Data request failed");
+  if (!response.ok) throw Object.assign(new Error("Data request failed"), { status: response.status });
   return response.json();
 }
 
@@ -68,6 +68,65 @@ async function readAuthorities(address, cancel) {
   }
 }
 
+function poolPanel(pool, label, capturedAt) {
+  const panel = document.createElement("section");
+  const heading = document.createElement("h4");
+  heading.textContent = label;
+  const link = document.createElement("a");
+  link.href = `https://www.geckoterminal.com/solana/pools/${pool.pool_address}`;
+  link.textContent = pool.pool_name;
+  const dex = document.createElement("p");
+  dex.textContent = pool.dex ?? "Unknown DEX";
+  const metrics = metricList([
+    ["Money in the pool (USD)", dollars.format(pool.reserve_usd)],
+    ["Total traded in 24h (USD)", dollars.format(pool.volume_usd)],
+    ["Buys", count.format(pool.buys)], ["Sells", count.format(pool.sells)],
+    ...traderMetrics(pool),
+    ["Reported pool creation", ageLabel(Date.parse(capturedAt) - Date.parse(pool.pool_created_at))],
+  ]);
+  panel.append(heading, link, dex, metrics);
+  return panel;
+}
+
+function traderMetrics(pool) {
+  const optionalCount = value => value === null ? "Not reported" : count.format(value);
+  return [
+    ["Buyers", optionalCount(pool.buyers)], ["Sellers", optionalCount(pool.sellers)],
+    ["Buyers and sellers combined", optionalCount(pool.unique_traders)],
+  ];
+}
+
+function metricList(rows) {
+  const metrics = document.createElement("dl");
+  for (const [name, value] of rows) {
+    const term = document.createElement("dt");
+    const detail = document.createElement("dd");
+    term.textContent = name;
+    detail.textContent = value;
+    metrics.append(term, detail);
+  }
+  return metrics;
+}
+
+function renderComparison(comparison, capturedAt) {
+  byId("comparison").hidden = !comparison;
+  byId("comparison-note").hidden = !comparison;
+  if (!comparison) return;
+  const { busiest, deepest, same, warning } = comparison;
+  if (same) {
+    const note = document.createElement("p");
+    note.textContent = "The busiest pool is also the deepest pool.";
+    const panel = document.createElement("section");
+    panel.append(metricList([["DEX", busiest.dex ?? "Unknown DEX"], ...traderMetrics(busiest)]));
+    byId("comparison-pools").replaceChildren(note, panel);
+  } else {
+    byId("comparison-pools").replaceChildren(
+      poolPanel(busiest, "Busiest pool", capturedAt), poolPanel(deepest, "Deepest pool", capturedAt));
+  }
+  setText("comparison-warning", warning ?? "");
+  byId("comparison-warning").hidden = !warning;
+}
+
 function render(card, saved, address) {
   const summary = summarize(card);
   setText("token-name", card.name);
@@ -109,6 +168,7 @@ function render(card, saved, address) {
   setText("balance", summary.balance);
   byId("trade-bar").hidden = summary.sellShare === null;
   byId("buy-bar").style.width = `${(1 - summary.sellShare) * 100}%`;
+  renderComparison(saved ? null : card.pool_comparison, card.captured_at);
   result.hidden = false;
   byId("token-name").focus();
 }
@@ -134,13 +194,15 @@ async function check() {
   const timer = setTimeout(() => poolRequest.abort(), 9000);
   let card;
   let saved = false;
+  let failureKind;
   try {
     const [token, pools] = await Promise.all([
       getJson(`${endpoint}/${address}`, poolRequest.signal),
       getJson(`${endpoint}/${address}/pools?page=1&sort=h24_volume_usd_desc`, poolRequest.signal),
     ]);
     card = fromLive(token.data.attributes, pools.data, new Date().toISOString());
-  } catch {
+  } catch (error) {
+    failureKind = error.message === "No pool with complete data" ? "no-pool" : error.status;
     request.abort();
     saved = true;
     card = (await snapshots)[address];
@@ -149,7 +211,7 @@ async function check() {
   }
   if (!saved) card = withAuthorities(card, await authorities, card.captured_at);
   if (active !== request) return;
-  setText("status", card ? "" : "We couldn’t check this token right now. Check the address or try again in a moment.");
+  setText("status", card ? "" : lookupErrorMessage(failureKind));
   if (card) render(card, saved, address);
 }
 
