@@ -19,7 +19,7 @@ CARD_FIELDS = {
 def browser_module(code, payload):
     script = """
         import { readFileSync } from 'node:fs';
-        import { authoritiesFromParsed, parseMintAccount, withAuthorities, fromLive, summarize, thresholds, validateCard } from './docs/check.mjs';
+        import { authoritiesFromParsed, parseMintAccount, withAuthorities, fromLive, comparePools, lookupErrorMessage, summarize, thresholds, validateCard } from './docs/check.mjs';
         const payload = JSON.parse(readFileSync(0, 'utf8'));
     """ + code
     result = subprocess.run(
@@ -106,7 +106,8 @@ class SnapshotTests(unittest.TestCase):
             console.log(JSON.stringify(withAuthorities(card, authoritiesFromParsed(payload.info), payload.time)));
         """, {"token": token, "pools": pools, "captured_at": regenerated["captured_at"],
               "time": regenerated["authority_captured_at"], "info": info})
-        self.assertEqual(regenerated, live)
+        self.assertIn("pool_comparison", live)
+        self.assertEqual(regenerated, {k: v for k, v in live.items() if k != "pool_comparison"})
         self.assertEqual(regenerated["pool_name"], top["name"])
         self.assertEqual(regenerated["volume_usd"], 100)
         self.assertEqual(regenerated["reserve_usd"], 1000)
@@ -202,3 +203,72 @@ class VerdictTests(unittest.TestCase):
                 {mintAuthority:null,freezeAuthority:'invalid'}]) assert.throws(() => authoritiesFromParsed(bad));
             console.log(true);
         """, None))
+
+
+class PoolComparisonTests(unittest.TestCase):
+    def test_selection_and_optional_data(self):
+        self.assertTrue(browser_module("""
+            const {default: assert} = await import('node:assert/strict');
+            const pool = (id, reserve, volume, buys) => ({ attributes: {
+                name: id, address: id.repeat(32), pool_created_at: '2026-01-01T00:00:00Z',
+                reserve_in_usd: reserve, volume_usd: {h24: volume},
+                transactions: {h24: {buys, sells: 1}},
+            }});
+            const busiest = pool('3', 60000, 500, 3);
+            busiest.relationships = {dex: {data: {id: 'orca'}}};
+            Object.assign(busiest.attributes.transactions.h24, {buyers: 2, sellers: 1});
+            const deepest = pool('4', 150000, 400, 1);
+            const card = fromLive({name:'Token', symbol:'T'}, [
+                pool('1', 70000, 500, 2), pool('2', 55000, 500, 3),
+                pool('5', 150000, 300, 4), deepest, busiest,
+            ], '2026-12-09T00:00:00Z');
+            const c = card.pool_comparison;
+            assert.equal(card.pool_name, '3');
+            assert.equal(c.busiest.pool_name, '3');
+            assert.equal(c.deepest.pool_name, '4');
+            assert.equal(c.same, false);
+            assert.deepEqual([c.busiest.dex, c.busiest.buyers, c.busiest.sellers,
+                c.busiest.unique_traders], ['orca', 2, 1, 3]);
+            for (const key of ['dex','buyers','sellers','unique_traders']) assert.equal(c.deepest[key], null);
+            assert.match(c.warning, /wash trading/);
+            for (let i = 0; i < 2; i++) {
+                assert.deepEqual(summarize(card).flags,
+                    ['The busiest pool is much thinner than the deepest pool. See the pool comparison below.']);
+                assert.equal(summarize(card).verdict, 'Signs to look into');
+            }
+            for (const bad of [{same: 0}, {warning: false}, {deepest: null},
+                {busiest: {...c.busiest, buyers: -2}}, {deepest: {...c.deepest, dex: 3}},
+                {deepest: {...c.deepest, reserve_usd: -1}}]) {
+                assert.throws(() => validateCard({...card, pool_comparison: {...c, ...bad}}));
+            }
+            for (const bad of [-1, 0.5, '2', 2 ** 53]) {
+                busiest.attributes.transactions.h24.sellers = bad;
+                busiest.relationships.dex.data.id = ' ';
+                const single = fromLive(card, [busiest], card.captured_at).pool_comparison;
+                assert.equal(single.same, true);
+                assert.equal(single.warning, null);
+                assert.equal(single.busiest.buyers, 2);
+                assert.equal(single.busiest.sellers, null);
+                assert.equal(single.busiest.unique_traders, null);
+                assert.equal(single.busiest.dex, null);
+            }
+            console.log(true);
+        """, None))
+
+    def test_different_pools_at_half_reserve(self):
+        comparison = browser_module("""
+            const busy = {...payload, volume_usd: 100, reserve_usd: 60000};
+            const deep = {...busy, pool_address: '1'.repeat(32), volume_usd: 90, reserve_usd: 120000};
+            console.log(JSON.stringify(comparePools([busy, deep])));
+        """, next(iter(SNAPSHOTS.values())))
+        self.assertFalse(comparison["same"])
+        self.assertIsNone(comparison["warning"])
+
+    def test_lookup_messages(self):
+        messages = browser_module("console.log(JSON.stringify(payload.map(lookupErrorMessage)));",
+                                  [429, 404, "no-pool", 503, None])
+        self.assertEqual(messages[0], "Live data is rate-limited right now. Try again in a minute.")
+        self.assertEqual(messages[1:3], ["No Solana trading pool with complete data was found "
+                                         "on GeckoTerminal for this address."] * 2)
+        self.assertEqual(messages[3:], ["We could not check this token right now. "
+                                        "Check the address or try again in a moment."] * 2)
