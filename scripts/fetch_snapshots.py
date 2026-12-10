@@ -119,7 +119,8 @@ def fetch_card(address):
             card = card_from_pool(token, item["attributes"], captured_at)
         except (KeyError, TypeError, ValueError, OverflowError):
             continue
-        if top is None or card["volume_usd"] > top["volume_usd"]:
+        key = (card["volume_usd"], card["buys"] + card["sells"], card["reserve_usd"])
+        if top is None or key > (top["volume_usd"], top["buys"] + top["sells"], top["reserve_usd"]):
             top = card
     if top is None:
         raise ValueError("No pool with complete data")
